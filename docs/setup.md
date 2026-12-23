@@ -50,7 +50,7 @@ update-desktop-database ~/.local/share/applications 2>/dev/null || true
 Edit the `Exec=` paths in the `.desktop` files if your home directory isn't `/home/harry`.
 
 ## 6. Run
-- **Start / open:** app menu → *Wisp*, or `wisp-start`. Creates a detached tmux session (named `wisp`) in `~/wisp` running `claude --channels plugin:discord@claude-plugins-official`, then attaches.
+- **Start / open:** app menu → *Wisp*, or `wisp-start`. Creates a detached tmux session (named `wisp`) in `~/wisp` running `claude --permission-mode default --channels plugin:discord@claude-plugins-official`, then attaches.
 - **Detach:** `Ctrl-b d`. Wisp keeps running.
 - **Stop:** app menu → *Stop Wisp*, or `wisp-stop`.
 
