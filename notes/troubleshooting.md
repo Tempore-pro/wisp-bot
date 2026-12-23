@@ -18,7 +18,7 @@ Problems hit while setting up Rosko, in the order I hit them.
 - **How I found it:** Ran `bun server.ts` by hand in the plugin folder to test it outside Claude Code.
 - **Symptom:** Rosko stayed offline. Running `bun server.ts` by hand printed `discord channel: login failed: Error: Used disallowed intents`. The login was rejected outright; the bot never connected.
 - **Cause:** The plugin requests the privileged Message Content intent, which is off by default.
-- **Fix:** Developer Portal → Bot → Privileged Gateway Intents → turn on **Message Content Intent**. The bot then logged in as Rosko#0364.
+- **Fix:** Developer Portal → Bot → Privileged Gateway Intents → turn on **Message Content Intent**. The bot then logged in.
 
 ## "Channel notifications skipped"
 - **Symptom:** Bot showed "typing" in Discord, but messages never reached the session. MCP log:
