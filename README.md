@@ -3,7 +3,7 @@
 
 ![Status: Complete](https://img.shields.io/badge/status-complete-brightgreen)
 
-Wisp is a Discord bot that lets me talk to Claude Code on my Fedora desktop (`harry2025`) from my phone. I DM the bot, the message reaches a Claude Code session running in tmux at home, and Claude answers back in the same DM.
+Wisp is a Discord bot that lets me talk to Claude Code on my Fedora desktop from my phone. I DM the bot, the message reaches a Claude Code session running in tmux at home, and Claude answers back in the same DM.
 
 There's no custom bot code. Wisp uses the official Discord channel plugin (`discord@claude-plugins-official`), launched with `claude --channels`. This repo holds what I wrote around it: launcher scripts, desktop entries, the agent's instructions and its permission settings.
 
@@ -73,7 +73,7 @@ Requirements: Fedora (any Linux with tmux should work), Claude Code, [Bun](https
    The `.desktop` files use absolute paths to `/home/harry/...`; change them to your home directory.
 8. **Start it** from the app menu (Wisp) or run `wisp-start`. That runs:
    ```bash
-   claude --channels plugin:discord@claude-plugins-official
+   claude --permission-mode default --channels plugin:discord@claude-plugins-official
    ```
    inside a tmux session started in `~/wisp`. Detach with `Ctrl-b d`; stop it with *Stop Wisp* or `wisp-stop`.
 
@@ -87,11 +87,11 @@ Anyone who can message the bot can drive a shell on my desktop, so access is kep
 
 **Scoped permissions.** `config/settings.json` pre-approves only:
 - the plugin's `reply`, `react`, `edit_message` and `fetch_messages` tools
-- read-only system checks: `date`, `uptime`, `df`, `free`, `uname`, `hostname`, `systemctl status`, `journalctl`, `sensors`, `docker ps`, `docker stats --no-stream`, `ping -c`, `ip addr`
+- read-only system checks: `date`, `uptime`, `df`, `free`, `uname`, `hostname`, `systemctl status`, `sensors`, `docker ps`, `docker stats --no-stream`, `ip addr`
 
-`sudo` and `rm` always require confirmation at the terminal. Anything not listed falls back to Claude Code's normal permission prompt, so nothing destructive runs unattended. `CLAUDE.md` adds that Wisp must ask before deleting, moving or overwriting files, installing software or changing system settings.
+`rm`, `journalctl` and `ping` always ask me first, and `sudo` is blocked. Anything not listed falls back to Claude Code's permission prompt; the launcher sets manual mode, because current versions otherwise start in auto mode. The plugin forwards each prompt to my DMs with Allow and Deny buttons, so my Discord account is part of the security boundary and needs two-factor authentication. `CLAUDE.md` adds that Wisp must ask before deleting, moving or overwriting files, installing software or changing system settings.
 
-**Token handling.** The bot token lives only in `~/.claude/channels/discord/.env`, written by `/discord:configure`. The session's settings deny `Read` on that file, and `CLAUDE.md` forbids sharing any token, password or key. `.env` and `access.json` (which holds the allowlisted user and channel IDs) are in `.gitignore`, and this repo was scanned for token-like strings before the first commit.
+**Token handling.** The bot token lives only in `~/.claude/channels/discord/.env`, written by `/discord:configure`. The session's settings deny `Read` on that file and on `access.json`, and `CLAUDE.md` forbids sharing any token, password or key. `.env` and `access.json` (which holds the allowlisted user and channel IDs) are in `.gitignore`, and this repo was scanned for token-like strings before the first commit.
 
 More detail: [docs/security.md](docs/security.md).
 
@@ -101,7 +101,7 @@ More detail: [docs/security.md](docs/security.md).
 The plugin's MCP server runs on Bun. Bun's install script put it in `~/.bun/bin` and added it to `~/.bash_profile` only, not `~/.bashrc`. Claude Code had been started from a terminal opened before the install, and the tmux server kept that old environment, so the MCP server failed with `Executable not found in $PATH: bun`. The first plugin install had also happened before Bun existed, so its packages were never installed. The fix was adding the `BUN_INSTALL` and `PATH` lines to `~/.bashrc`, symlinking `~/.bun/bin/bun` into `~/.local/bin`, running `tmux kill-server`, starting from a fresh terminal, and running `bun install` in the plugin folder. The `bash -lc` in `wisp-start` came afterward as an extra safeguard.
 
 ### "Used disallowed intents"
-I found this one by running `bun server.ts` by hand in the plugin folder to test it outside Claude Code. Wisp stayed offline, and the script printed `discord channel: login failed: Error: Used disallowed intents`. The login was rejected outright; the bot never connected. The plugin requests the Message Content intent, which is privileged and off by default. Turning on **Message Content Intent** in the Developer Portal (*Bot → Privileged Gateway Intents*) fixed it, and the bot logged in as Wisp#0364.
+I found this one by running `bun server.ts` by hand in the plugin folder to test it outside Claude Code. Wisp stayed offline, and the script printed `discord channel: login failed: Error: Used disallowed intents`. The login was rejected outright; the bot never connected. The plugin requests the Message Content intent, which is privileged and off by default. Turning on **Message Content Intent** in the Developer Portal (*Bot → Privileged Gateway Intents*) fixed it, and the bot logged in.
 
 ### Synced vs official plugin name mismatch: "Channel notifications skipped"
 Two copies of the Discord plugin were installed. `discord@synced` came from my Claude account's synced plugins and was the one actually running, but I'd launched with `--channels plugin:discord@claude-plugins-official`. The bot showed "typing" in Discord, but messages never reached the session. The MCP log said `Channel notifications skipped: you asked for plugin:discord@claude-plugins-official but the installed plugin is discord@synced`. Disabling `discord@synced` in `~/.claude/settings.json` and keeping the official plugin enabled fixed it.
